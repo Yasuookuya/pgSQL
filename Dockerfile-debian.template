@@ -154,6 +154,10 @@ RUN set -ex; \
 	sed -ri 's/#(create_main_cluster) .*$/\1 = false/' /etc/postgresql-common/createcluster.conf; \
 	apt-get install -y --no-install-recommends \
 		"postgresql-$PG_MAJOR=$PG_VERSION" \
+{{ if .major >= 18 then ( -}}
+# https://github.com/docker-library/postgres/pull/1344#issuecomment-2936578203 (JIT is a separate package in 18+)
+		"postgresql-$PG_MAJOR-jit=$PG_VERSION" \
+{{ ) else "" end -}}
 	; \
 	\
 	rm -rf /var/lib/apt/lists/*; \
