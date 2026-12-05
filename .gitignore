@@ -3,3 +3,9 @@ cloudflared/.env.example
 cloudflared/.env
 cloudflared/.env.example
 cloudflared/.env
+
+# database credentials kept local only (never commit) 
+database_credentials.txt
+
+# cloudflare tcp setup doc kept local (never commit)
+README-CLOUDFLARE-TCP.md
