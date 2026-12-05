@@ -1,3 +1,4 @@
+name: pgsql
 services:
   postgres:
     image: postgres:16-bookworm
@@ -15,6 +16,9 @@ services:
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
     networks:
       - pgsql-net
+      # Shared net with Mattermost (and other apps). Must match the external
+      # network declared in their compose files (kikaiworks-net).
+      - kikaiworks-net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-postgres}"]
       interval: 10s
@@ -28,9 +32,15 @@ services:
     restart: unless-stopped
     # Connect to PostgreSQL via Docker internal DNS (service name "postgres")
     # Tunnel public hostname in Cloudflare should point to: tcp://postgres:5432
-    command: tunnel --no-autoupdate run
+    command: tunnel --no-autoupdate --protocol http2 --edge-ip-version 4 run
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?err}
+      TUNNEL_TRANSPORT_PROTOCOL: http2
+      # http2 (TCP 443) instead of quic (UDP 7844): PLDT network drops UDP,
+      # which made tunnel connections flap and killed remote pgAdmin access
     networks:
       - pgsql-net
     depends_on:
@@ -44,3 +54,5 @@ volumes:
 networks:
   pgsql-net:
     driver: bridge
+  kikaiworks-net:
+    external: true
